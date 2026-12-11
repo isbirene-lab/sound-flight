@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f3e8">
+  <meta name="description" content="색종이 우산을 타고 생활 소리를 줍는 게임 〈Sound Flight · 겨울의 소리〉의 제작 노트와 제품설명서.">
+  <link rel="icon" href="./assets/flight-icon.svg">
+  <title>SOUND FLIGHT · 제작 노트</title>
+  <style>
+    :root{color-scheme:light;--ink:#2d302a;--green:#285844;--red:#a83629;--paper:#fffbea;--edge:#d7ceaf}
+    *{box-sizing:border-box}
+    body{margin:0;background:#f5f2e4 url("./assets/paper-grain.png") repeat;color:var(--ink);font:1rem/1.82 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+    .top{background:#fbf7edee;border-bottom:1px solid #c5c5ae}
+    nav,main{width:min(100% - 2.4rem,47rem);margin:auto}
+    nav{min-height:4.45rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+    .brand{display:flex;align-items:center;gap:.55rem;text-decoration:none;letter-spacing:-.055em;color:var(--ink);font-size:1.25rem;font-weight:850}
+    .brand img{width:2.6rem;height:2.6rem}
+    nav span{color:var(--green);font-weight:700}
+    main{padding:2.7rem 0 4rem}
+    article{position:relative;background:var(--paper) url("./assets/paper-grain.png") repeat;border:1px solid var(--edge);box-shadow:3px 5px 0 #d5d1bb;padding:clamp(1.25rem,5vw,3.1rem)}
+    header{padding:.3rem 0 1.6rem}
+    h1,h2,p,ol,dl{margin:0}
+    h1{font-size:clamp(2.65rem,9vw,4.7rem);font-weight:900;line-height:1.2;letter-spacing:-.105em}
+    .swatch{display:inline-block;padding:.01em .12em .07em .05em;background:#e5eaa9;color:#285844;transform:rotate(-3deg);margin-right:.07em}
+    h2{line-height:1.45;font-size:1.4rem;letter-spacing:-.05em;color:var(--green);margin:0 0 .8rem}
+    header p{font-size:1.12rem;margin:1.3rem 0 1.15rem;max-width:34rem}
+    section{border-top:1px dashed #bcc3a4;padding:1.65rem 0}
+    section:last-child{padding-bottom:0}
+    p+p,dl+p,ol+p{margin-top:.8rem}
+    ol{padding-left:1.5rem}li+li{margin-top:.58rem}li::marker{color:var(--red);font-weight:bold}
+    dt{font-weight:750}dd{margin:.12rem 0 .8rem}
+    .links{display:flex;align-items:center;gap:.4rem 1.1rem;flex-wrap:wrap}
+    .button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.26rem .85rem;border:1px solid var(--green);box-shadow:2px 2px 0 #c2c7ae;background:var(--green);color:var(--paper);font-weight:720;text-decoration:none;transform:rotate(-1deg)}
+    a{color:var(--green);text-underline-offset:.21em;text-decoration-thickness:.08em}a:hover{color:var(--red)}a.button:hover{color:white;background:#1e4937}
+    a:focus-visible{outline:3px solid #af392b;outline-offset:3px}
+    code{background:#f0e8cf;font-size:.93em;padding:.04em .22em}
+    footer{margin-top:1.5rem;text-align:right}
+    @media(max-width:420px){nav,main{width:calc(100% - 1.4rem)}main{padding-top:1.25rem}article{padding:1.1rem}.links{gap:.5rem .8rem}body{line-height:1.75}}
+  </style>
+</head>
+<body>
+  <div class="top"><nav aria-label="페이지 이동"><a class="brand" href="./"><img src="./assets/flight-icon.svg" alt="">Sound Flight · 겨울의 소리</a><span>제작 노트</span></nav></div>
+  <main><article>
+    <header><h1 lang="en"><span class="swatch">Sound</span> Flight</h1>
+      <p>금빛 별을 하나 주우면 멀리서 자전거 벨이 울린다. 다음 소리까지의 간격은 내가 어디로 날아가느냐에 달려 있다.</p>
+      <div class="links"><a class="button" href="./">비행하기</a><a href="./sounds.html">여섯 소리 듣기</a><a href="./제품설명서.md">제품설명서.md</a><a href="./rainwalk-html5.zip" download>게임 소스 ZIP</a></div></header>
+    <section><h2>겨울길을 한 곡으로</h2><p>같은 길을 걷더라도 잠시 서서 고개를 돌리는 순간, 발밑의 눈 소리와 멀리서 지나가는 자전거 벨이 다른 순서로 들린다. 네 레인 리듬게임에서 기다리던 음표를 플레이어가 직접 찾아가면 어떤 곡이 만들어질지 궁금했다.</p></section>
+    <section><h2>가족 플레이테스트에서 달라진 것</h2><p>부모님은 위쪽의 장식을 향해 올라갈 수 없어 답답했고, 무엇을 피해야 하는지 헷갈렸다고 했다. 방향키 두 개를 함께 누르거나 손가락을 끌면 대각선으로도 날도록 조작을 바꿨다. 모으는 조각에는 작은 고리를 달고, 위험한 불티에는 긴 꼬리와 발사 예고를 붙였다.</p><p>다섯 레벨에 나뉘어 있던 비행은 겨울 하늘 하나로 합쳤다. 60초 동안 첫눈이 눈바람과 눈보라로 바뀐다. 위와 양옆에서 불티가 날아온다. 불티가 스쳐 갈 때까지 기다릴지, 그 사이로 날아갈지는 플레이어가 정한다. 손을 떼면 우산이 그 자리에 멈춰 불티가 지나가기를 기다릴 수 있다. 선명한 사이렌과 경적 대신 가까운 생활 소리 여섯 가지를 합성하고 잔향을 짧게 다듬었다.</p></section>
+    <section><h2>마을에 불을 켜는 비행</h2><p>금빛 플러그 옆에서 스페이스바나 전선 걸기 버튼을 한 번 누르면 우산이 끊어진 전선을 끌고 간다. 불티 사이를 돌아 집 벽의 콘센트에 닿으면 짧게 종이 울리고 끌고 온 전선에 불이 들어온다. 세 집을 다 밝히면 켜진 집 사이를 날며 전구 줄을 더 걸 수 있다. 각 연결에서 지나온 길과 점등음이 트리 악보에 남는다.</p></section>
+    <section><h2>다시 연주하는 트리</h2><p>먼저 주운 장식부터 위쪽 가지에 걸린다. 꼭대기에는 내 얼굴과 꼬깔, 우산이 올라간다. 악보는 맨 위 장식부터 연주하고, 각 단의 첫 소리와 함께 그 가지가 밝아진다. 내가 연결한 전선은 맑은 종이 울릴 때마다 한 가닥씩 켜진다. 장식을 눌러 소리 하나를 다시 들을 수 있고, 환하게 켜진 트리는 PNG로 저장한다. 세 집을 밝히고 60초를 완주한 캐릭터는 종이 불꽃과 양쪽 폭죽 사이에서 뛰어오른다. 축하 장면도 별도 카드로 간직할 수 있다.</p></section>
+    <section><h2>원작과 사용한 코드</h2><p>CTBot000의 MIT 오픈소스 게임 PULSEGRID에서 음향 엔진과 판정 모듈을 가져왔다. 원작의 발진기와 잡음으로 방울·별·리본의 생활 소리를 만들었다. 두 조각을 주운 간격이 0.5초에 가까우면 판정 함수가 빛의 고리를 하나 더 그리게 한다.</p>
+      <div class="links"><a href="https://ctbot000.github.io/rhythm-game/">원작 플레이</a><a href="https://github.com/ctbot000/rhythm-game/tree/1a42d2e082cdf3890b4fca886484973db49df0e2">사용한 커밋</a><a href="./vendor/pulsegrid/LICENSE">MIT 라이선스</a><a href="./vendor/pulsegrid/SOURCE.txt">원본 파일과 사용 범위</a></div></section>
+  </article></main>
+</body>
+</html>

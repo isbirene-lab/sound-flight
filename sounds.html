@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#223e32">
+  <title>소리 조각 미리듣기 · Sound Flight</title>
+  <style>
+    * { box-sizing: border-box; }
+    html { background: #223e32; }
+    body {
+      margin: 0; min-height: 100vh; color: #2c382e;
+      font-family: "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; word-break: keep-all;
+      background-image: repeating-linear-gradient(113deg, transparent 0 12px, #d1c59d04 12px 14px);
+    }
+    main { width: min(880px, 100%); margin: auto; padding: clamp(24px, 6vw, 62px) clamp(16px, 4vw, 42px); }
+    header { color: #f0edda; }
+    h1 { margin: 0; font: 600 clamp(28px, 4.5vw, 43px)/1.25 "Nanum Myeongjo","AppleMyungjo","Batang",serif; letter-spacing: -.045em; }
+    header p { margin: 11px 0 19px; font-size: 15px; line-height: 1.65; }
+    .volume { color: #e2dfcf; display: inline-flex; align-items: center; gap: 10px; font-size: 14px; }
+    input { accent-color: #d3b77e; width: 120px; min-height: 28px; margin: 0; }
+    .pieces { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; margin-top: 22px; }
+    button {
+      position: relative; isolation: isolate; display: grid; justify-items: center; align-content: center;
+      min-height: 174px; width: 100%; padding: 17px 8px; cursor: pointer; color: inherit; font: inherit;
+      background: #e8e2d1; border: 1px solid #c9c1aa; border-radius: 2px 4px 1px 3px;
+      box-shadow: 1px 3px 3px #172a2599; touch-action: manipulation;
+    }
+    button:nth-child(even) { background: #ede7d8; }
+    button::before { content: ""; position: absolute; inset: 5px; border: 1px solid #79816c31; z-index: -1; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #edc675; outline-offset: 3px; }
+    @media (hover: hover) { button:hover { background: #f5f0de; } }
+    button[data-playing]::before { border: 2px solid #577057; }
+    canvas { width: 80px; max-width: 64%; height: auto; margin-bottom: 8px; }
+    .shape { font-size: 12px; color: #5f6251; line-height: 1.6; }
+    .voice { font-size: clamp(14px, 2vw, 17px); line-height: 1.55; letter-spacing: -.025em; }
+    .hear { position: absolute; top: 10px; right: 12px; color: #566752; font-size: 12px; }
+    .feedback { margin: 8px 0 0; font-size: 14px; color: #ffdaac; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+      overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
+    @media (max-width: 580px) {
+      .pieces { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      button { min-height: 145px; padding: 10px 6px; }
+      canvas { width: 65px; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      [data-playing] canvas { animation: sway .7s ease-out; }
+      @keyframes sway { 25% { transform: rotate(-5deg); } 66% { transform: rotate(3deg); } }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>소리 조각 미리듣기</h1>
+      <p>오너먼트를 눌러 비행 중에 만날 소리를 들어보세요.</p>
+      <label class="volume">음량 <input id="volume" type="range" min="0" max="100" value="55" aria-valuetext="55%"></label>
+      <p role="status" class="sr-only" id="status"></p>
+      <noscript>미리듣기를 사용하려면 자바스크립트를 켜 주세요.</noscript>
+    </header>
+    <section class="pieces" aria-label="소리 오너먼트 6종"></section>
+  </main>
+  <script type="module">
+    import { sounds } from './sounds.js';
+    import { drawToken } from './paper-art.js';
+    import { unlock, playItem, setVolume, stopSounds } from './rain-sound.js';
+
+    const pieces = document.querySelector('.pieces');
+    const status = document.querySelector('#status');
+    const volume = document.querySelector('#volume');
+    let selected = null;
+    let playbackRequest = 0;
+    let feedbackTimer;
+
+    volume.addEventListener('input', () => {
+      setVolume(volume.valueAsNumber / 100);
+      volume.setAttribute('aria-valuetext', volume.value + '%');
+    });
+
+    function clearPlaying() {
+      clearTimeout(feedbackTimer);
+      if (selected) {
+        selected.removeAttribute('data-playing');
+        selected.querySelector('.hear').textContent = '▶';
+      }
+      selected = null;
+    }
+
+    async function listen(button, sound) {
+      const request = ++playbackRequest;
+      clearPlaying();
+      const ready = await unlock();
+      if (request !== playbackRequest) return;
+      if (!ready || volume.valueAsNumber === 0) {
+        status.className = 'feedback';
+        status.textContent = ready ? '소리를 들으려면 음량을 올려 주세요.' : '소리를 열 수 없어요. 브라우저의 오디오 설정을 확인해 주세요.';
+        return;
+      }
+      stopSounds();
+      playItem(sound.id);
+      selected = button;
+      button.setAttribute('data-playing', '');
+      button.querySelector('.hear').textContent = '♪';
+      status.className = 'sr-only';
+      status.textContent = sound.name + ' 재생';
+      feedbackTimer = setTimeout(clearPlaying, 1000);
+    }
+
+    for (const sound of sounds) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('aria-label', sound.shape + ', ' + sound.name + ' 듣기');
+      button.innerHTML = '<canvas width="160" height="160" aria-hidden="true"></canvas>' +
+        '<span class="hear" aria-hidden="true">▶</span><span class="shape"></span>' +
+        '<strong class="voice"></strong>';
+      button.querySelector('.shape').textContent = sound.shape;
+      button.querySelector('.voice').textContent = sound.name;
+      drawToken(button.querySelector('canvas').getContext('2d'), 80, 80, 138, sound.id);
+      button.addEventListener('click', () => listen(button, sound));
+      pieces.append(button);
+    }
+    window.addEventListener('pagehide', () => {
+      ++playbackRequest;
+      clearPlaying();
+      stopSounds();
+    });
+  </script>
+</body>
+</html>

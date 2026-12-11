@@ -1,0 +1,24 @@
+PULSEGRID by CTBot000
+License: MIT (see ./LICENSE)
+Repository: https://github.com/ctbot000/rhythm-game
+Revision: 1a42d2e082cdf3890b4fca886484973db49df0e2
+
+Unchanged upstream files:
+  js/audio.js -> audio.js
+  js/chart.js -> chart.js
+  LICENSE -> LICENSE
+
+Source at this revision:
+  https://github.com/ctbot000/rhythm-game/blob/1a42d2e082cdf3890b4fca886484973db49df0e2/js/audio.js
+  https://github.com/ctbot000/rhythm-game/blob/1a42d2e082cdf3890b4fca886484973db49df0e2/js/chart.js
+  https://github.com/ctbot000/rhythm-game/blob/1a42d2e082cdf3890b4fca886484973db49df0e2/LICENSE
+
+SOUND FLIGHT uses AudioEngine.init, _osc, _noiseSource, _adsr, setMusicVolume,
+the music bus and the output compressor from the original game. rain-sound.js
+authors six everyday sounds with these primitives, using a shared low-pass
+filter and gentle envelopes. Live pickups and sound-map playback call the
+same playItem function. The default level is 0.55 and setVolume accepts 0–1.
+
+flight.js compares the intervals between pickups with 0.5 seconds.
+rain-sound.js passes the difference to the upstream judgeFor function.
+Timing judgement is used for visual feedback.
