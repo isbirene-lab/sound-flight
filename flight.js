@@ -1,5 +1,6 @@
 import { drawAvatar, drawToken, drawFire } from './paper-art.js';
 import { FLIGHT_TIME, MAX_HEARTS, PHASES, weatherAt } from './levels.js';
+import { createFlightMusic } from './flight-music.js';
 import { createWireMission, WIRE_GOAL } from './wire-mission.js';
 import { IMPACT_TIME, FINAL_IMPACT_TIME, applyRecoil, drawImpact } from './fire-impact.js';
 import { unlock, playItem, playWireLight, judgeOffset, stopSounds } from './rain-sound.js';
@@ -189,6 +190,7 @@ export function createFlight(canvas,{onStats=()=>{},onPickup=()=>{},onEnd=()=>{}
   let struckAt=-IMPACT_TIME,struckSide=1,fatalBeganAt=null;
   let width=400, scale=1, unit=1, forest=panorama(width);
   let mode='idle', raf=0, lastClock=0, time=0, face=null;
+  const music=createFlightMusic(()=>time);
   let hearts=MAX_HEARTS, immuneUntil=0, weather=PHASES[0], lastStats=-1;
   let x=width*.5, y=H*.69, vx=0, vy=0, dx=0, dy=0, target=null;
   let tokens=[], fires=[], dust=[], bag=[], notes=[], path=[];
@@ -285,11 +287,11 @@ export function createFlight(canvas,{onStats=()=>{},onPickup=()=>{},onEnd=()=>{}
     // always plays precisely one sound, live and on the finished score.
     visualEcho=Boolean(prev && judgeOffset((time-prev.t-.5)*1000)); lastGlow=time;
     const note={id:item.id,t:time,x:clamp(item.x/width,0,1),y:clamp(item.y/H,0,1),echoed:visualEcho};
-    notes.push(note); playItem(note.id); onPickup({...note});
+    notes.push(note); music.duck(); playItem(note.id); onPickup({...note});
     burst(item.x,item.y,['#fff0bc','#dbce8d','#f0e6ca'],8); item.dead=true;
   }
   function finish(reason) {
-    mode='ended'; dx=dy=vx=vy=0; target=null;
+    mode='ended'; music.stop(); dx=dy=vx=vy=0; target=null;
     if (path[path.length-1]?.t!==time) trace();
     fatalBeganAt=reason==='fire' ? performance.now() : null;
     stats(true); draw();
@@ -356,7 +358,7 @@ export function createFlight(canvas,{onStats=()=>{},onPickup=()=>{},onEnd=()=>{}
     for (const p of dust) {p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=135*dt;}
     dust=dust.filter(p=>time-p.at<p.life);
     const beforeWire=wire.state;
-    if (wire.update(time,x,y,width,H)) playWireLight();
+    if (wire.update(time,x,y,width,H)) { music.duck(); playWireLight(); }
     if (time>=FLIGHT_TIME) {finish(wire.lit>=WIRE_GOAL?'time':'unlit');return;}
     stats(beforeWire!==wire.state);
   }
@@ -436,18 +438,18 @@ export function createFlight(canvas,{onStats=()=>{},onPickup=()=>{},onEnd=()=>{}
     nextWave=1.15;wave=0;lastWall=-10;lastGlow=-1;visualEcho=false;wire.reset();
     spawnToken(width*.5,y-90);
     for (let i=0;i<Math.ceil(width/100);i++) spawnToken(rand(17,width-17),rand(10,H*.42));
-    nextToken=.38;mode='playing';lastClock=performance.now();stats(true);draw();raf=requestAnimationFrame(tick);
+    nextToken=.38;mode='playing';lastClock=performance.now();music.start(time);stats(true);draw();raf=requestAnimationFrame(tick);
   }
   function pause() {
     if (mode!=='playing') return;
-    mode='paused';cancelAnimationFrame(raf);stopSounds();dx=dy=vx=vy=0;target=null;
+    mode='paused';cancelAnimationFrame(raf);music.stop();stopSounds();dx=dy=vx=vy=0;target=null;
   }
   function resume() {
     if (mode!=='paused') return;
-    mode='playing';unlock();lastClock=performance.now();raf=requestAnimationFrame(tick);
+    mode='playing';unlock();lastClock=performance.now();music.start(time);raf=requestAnimationFrame(tick);
   }
   function stop() {
-    cancelAnimationFrame(raf);stopSounds();mode='idle';face=null;time=0;weather=PHASES[0];fatalBeganAt=null;struckAt=-IMPACT_TIME;
+    cancelAnimationFrame(raf);music.stop();stopSounds();mode='idle';face=null;time=0;weather=PHASES[0];fatalBeganAt=null;struckAt=-IMPACT_TIME;
     dx=dy=vx=vy=0;target=null;draw();
   }
   function release() {
@@ -471,5 +473,5 @@ export function createFlight(canvas,{onStats=()=>{},onPickup=()=>{},onEnd=()=>{}
     if (mode!=='playing'||!Number.isFinite(u)||!Number.isFinite(v)||!wire.tapAt(u,v,width,H,unit)) return false;
     return hookWire();
   }
-  return {start,pause,resume,stop,move,steer,release,hookWire,tapWire};
+  return {start,pause,resume,stop,move,steer,release,hookWire,tapWire,prepareMusic:music.prepare};
 }

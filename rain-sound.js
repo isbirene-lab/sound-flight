@@ -1,6 +1,7 @@
 // Six short foley gestures built with PULSEGRID's MIT-licensed source.
-import { AudioEngine } from './vendor/pulsegrid/audio.js';
+import { AudioEngine, mtof } from './vendor/pulsegrid/audio.js';
 import { judgeFor, JUDGE } from './vendor/pulsegrid/chart.js';
+import { sounds } from './sounds.js';
 
 const audio = new AudioEngine();
 const layers = new Set();
@@ -36,7 +37,12 @@ export async function unlock() {
   }
 }
 
-/** Set the output of both live pickups and the postcard replay (0–1). */
+/** Flight music shares the user's master volume, limiter and output headroom. */
+export async function getFlightAudio() {
+  return await unlock() ? { context: audio.ctx, bus: audio.musicBus } : null;
+}
+
+/** Set the output of the flight, preview and postcard replay (0–1). */
 export function setVolume(value) {
   if (!Number.isFinite(value)) return;
   volume = Math.min(1, Math.max(0, value));
@@ -82,10 +88,8 @@ function envelope(layer, source, input, start, peak, attack, decay) {
   source.stop(end);
 }
 
-function tone(layer, start, from, to, peak, attack, decay) {
-  const source = audio._osc('sine', from, start);
-  source.frequency.setValueAtTime(from, start);
-  source.frequency.exponentialRampToValueAtTime(to, start + attack + decay);
+function tone(layer, start, frequency, peak, attack, decay) {
+  const source = audio._osc('sine', frequency, start);
   envelope(layer, source, source, start, peak, attack, decay);
 }
 
@@ -100,85 +104,118 @@ function brush(layer, start, frequency, endFrequency, peak, attack, decay, type 
   envelope(layer, source, filter, start, peak, attack, decay);
 }
 
-function windowRain(layer, t) {
-  // A little diffuse patter behind three damped contacts on glass.
-  brush(layer, t, 1160, 680, 0.20, 0.065, 0.43, 'lowpass');
-  for (const [offset, pitch, gain] of [[0.025, 650, 0.17], [0.154, 820, 0.12], [0.336, 545, 0.145]]) {
-    tone(layer, t + offset, pitch, pitch * 0.62, gain, 0.011, 0.095);
+// The material's contacts, timing and filtered noise identify the object.
+// The pitched body and its octaves all follow the ornament's shared tuning.
+function windowRain(layer, t, hz, level) {
+  brush(layer, t, 1200, 610, .20 * level, .04, .39, 'lowpass');
+  for (const [offset, gain] of [[0, .16], [.121, .09], [.286, .105]]) {
+    tone(layer, t + offset, hz, gain * level, .007, .13);
+    tone(layer, t + offset, hz * 2, gain * level * .20, .005, .043);
   }
 }
 
-function glassIce(layer, t) {
-  // Two short ice contacts, then a smaller chip settling against the glass.
-  for (const [offset, pitch, gain] of [[0, 1010, 0.155], [0.083, 1385, 0.115], [0.265, 1165, 0.10]]) {
-    tone(layer, t + offset, pitch, pitch * 0.982, gain, 0.009, 0.16);
-    tone(layer, t + offset + 0.005, pitch * 1.39, pitch * 1.36, gain * 0.30, 0.009, 0.075);
+function glassIce(layer, t, hz, level) {
+  for (const [offset, gain] of [[0, .155], [.074, .11], [.225, .07]]) {
+    tone(layer, t + offset, hz, gain * level, .005, .21);
+    tone(layer, t + offset, hz * 2, gain * level * .49, .004, .094);
+    tone(layer, t + offset, hz * 3, gain * level * .21, .004, .045);
   }
 }
 
-function bicycleBell(layer, t) {
-  // A distant double strike. Most of the energy stays in the round body tone.
-  for (const [offset, gain] of [[0, 0.132], [0.19, 0.108]]) {
-    tone(layer, t + offset, 762, 760, gain, 0.017, 0.43);
-    tone(layer, t + offset + 0.004, 1518, 1513, gain * 0.28, 0.014, 0.22);
+function bicycleBell(layer, t, hz, level) {
+  for (const [offset, gain] of [[0, .158], [.175, .108]]) {
+    tone(layer, t + offset, hz, gain * level, .012, .47);
+    tone(layer, t + offset, hz * 2, gain * level * .35, .008, .23);
+    tone(layer, t + offset, hz * 3, gain * level * .12, .007, .09);
   }
 }
 
-function windChime(layer, t) {
-  // Lower hollow tubes rocking past each other at unequal intervals.
-  for (const [offset, pitch, gain] of [[0, 391, 0.107], [0.167, 523, 0.108], [0.391, 440, 0.096]]) {
-    tone(layer, t + offset, pitch, pitch * 0.998, gain, 0.026, 0.55);
-    tone(layer, t + offset, pitch * 2.42, pitch * 2.41, gain * 0.23, 0.018, 0.18);
+function windChime(layer, t, hz, level) {
+  brush(layer, t, 1000, 650, .07 * level, .055, .29, 'lowpass');
+  for (const [offset, gain] of [[0, .13], [.154, .084], [.365, .065]]) {
+    tone(layer, t + offset, hz, gain * level, .020, .47);
+    tone(layer, t + offset, hz * 2, gain * level * .24, .016, .21);
   }
 }
 
-function paperFlutter(layer, t) {
-  // A sheet bends, flicks back, then settles with a longer, dry rub.
-  for (const [offset, pitch, gain, length] of [[0, 1240, 0.60, 0.092], [0.118, 1710, 0.49, 0.067], [0.217, 1040, 0.54, 0.19]]) {
-    brush(layer, t + offset, pitch, pitch * 0.57, gain, 0.014, length);
-    tone(layer, t + offset, 168, 106, 0.036, 0.015, length * 0.72);
+function paperFlutter(layer, t, hz, level) {
+  for (const [offset, center, gain, length] of [[0, 1280, .40, .092], [.098, 1600, .36, .065], [.197, 990, .32, .17]]) {
+    brush(layer, t + offset, center, center * .58, gain * level, .009, length);
+    tone(layer, t + offset, hz, .125 * level, .011, length + .05);
   }
 }
 
-function snowSteps(layer, t) {
-  // Two low, compact crunches with a soft granular scuff under each foot.
-  for (const [offset, gain] of [[0, 1], [0.32, 0.80]]) {
-    tone(layer, t + offset, 134, 74, gain * 0.103, 0.024, 0.155);
-    brush(layer, t + offset, 630, 330, gain * 0.49, 0.032, 0.18, 'lowpass');
-    brush(layer, t + offset + 0.042, 1150, 670, gain * 0.24, 0.022, 0.17);
+function snowSteps(layer, t, hz, level) {
+  for (const [offset, gain] of [[0, 1], [.29, .70]]) {
+    tone(layer, t + offset, hz, gain * level * .16, .016, .20);
+    brush(layer, t + offset, 610, 315, gain * level * .38, .024, .16, 'lowpass');
+    brush(layer, t + offset + .034, 1040, 620, gain * level * .21, .016, .13);
   }
 }
 
 const gestures = [windowRain, glassIce, bicycleBell, windChime, paperFlutter, snowSteps];
 
 function wireBell(layer, t) {
-  // A single struck bell. Its quiet, slightly inharmonic upper partials
-  // decay first, leaving a rounded E5 that fits the winter sound palette.
-  tone(layer, t, 660, 658, 0.205, 0.009, 0.49);
-  tone(layer, t, 1321, 1318, 0.052, 0.005, 0.23);
-  tone(layer, t, 1732, 1727, 0.023, 0.005, 0.13);
+  // The redrawn cable rings a clear upper C, an octave above the blue bauble.
+  const hz = mtof(84);
+  tone(layer, t, hz, .162, .007, .42);
+  tone(layer, t, hz * 2, .041, .005, .16);
+  tone(layer, t, hz * 3, .014, .005, .08);
 }
 
-function playGesture(gesture, delay, gain) {
+function playGesture(gesture, delay, gain, group = 'pickup') {
   if (!audio.ready || audio.ctx.state !== 'running' || !softBus || !gesture ||
       !Number.isFinite(delay) || !Number.isFinite(gain) || gain <= 0 || volume === 0) return;
 
   const start = audio.now + Math.max(0, delay) + 0.004;
   const overlapping = [...layers].filter(layer =>
-    layer.start <= start && start < Math.min(layer.end, layer.releaseAt));
+    layer.group === group && layer.start <= start && start < Math.min(layer.end, layer.releaseAt));
   // Crossfade the oldest tail for rapid pickups so the new gesture stays audible.
-  if (overlapping.length >= maxLayers) release(overlapping[0], start);
+  const limit = group === 'chord' ? 2 : maxLayers;
+  if (overlapping.length >= limit) release(overlapping[0], start);
   const bus = audio.ctx.createGain();
   bus.gain.value = Math.min(1, gain);
   bus.connect(softBus);
-  const layer = { bus, start, end: start, releaseAt: Infinity, sources: new Map() };
+  const layer = { group, bus, start, end: start, releaseAt: Infinity, sources: new Map() };
   layers.add(layer);
   gesture(layer, start);
 }
 
 /** Play one item at an optional future onset, at up to its authored level. */
 export function playItem(id, delay = 0, gain = 1) {
-  if (Number.isInteger(id)) playGesture(gestures[id], delay, gain);
+  if (!Number.isInteger(id) || !gestures[id]) return;
+  const hz = mtof(sounds[id].midi);
+  playGesture((layer, t) => gestures[id](layer, t, hz, 1), delay, gain);
+}
+
+/** One bell-like note on the paper tree, with its original material underneath. */
+export function playTreeNote(id, delay = 0, gain = 1) {
+  if (!Number.isInteger(id) || !gestures[id]) return;
+  const hz = mtof(sounds[id].midi);
+  playGesture((layer, t) => {
+    gestures[id](layer, t, hz, .25);
+    tone(layer, t, hz, .235, .012, .57);
+    tone(layer, t, hz * 2, .065, .008, .32);
+    tone(layer, t, hz * 3, .022, .006, .11);
+  }, delay, gain);
+}
+
+/** A soft rolled chord in the supplied MIDI voicing, with its own voice pool. */
+export function playTreeChord(midiNotes, delay = 0, duration = .6, gain = 1) {
+  if (!Array.isArray(midiNotes) || !Number.isFinite(duration) || duration <= 0) return;
+  const notes = midiNotes.filter(m => Number.isInteger(m) && m >= 0 && m <= 127).slice(0, 6);
+  if (!notes.length) return;
+  const length = Math.min(3, Math.max(.12, duration));
+  const step = Math.min(.047, length * .28 / Math.max(1, notes.length - 1));
+  const level = .097 / Math.sqrt(notes.length);
+  playGesture((layer, t) => {
+    notes.forEach((midi, i) => {
+      const hz = mtof(midi), offset = step * i;
+      const tail = length - offset;
+      tone(layer, t + offset, hz, level, .027, tail * .90);
+      tone(layer, t + offset, hz * 2, level * .24, .017, tail * .52);
+    });
+  }, delay, gain, 'chord');
 }
 
 /** Play a successful connection during flight or when its garland lights again. */

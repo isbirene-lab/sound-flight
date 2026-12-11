@@ -16,8 +16,11 @@ Source at this revision:
 SOUND FLIGHT uses AudioEngine.init, _osc, _noiseSource, _adsr, setMusicVolume,
 the music bus and the output compressor from the original game. rain-sound.js
 authors six everyday sounds with these primitives, using a shared low-pass
-filter and gentle envelopes. Live pickups and sound-map playback call the
-same playItem function. The default level is 0.55 and setVolume accepts 0–1.
+filter and gentle envelopes. The original mtof function gives each ornament
+its fixed pitch. Live pickups use playItem. The tree uses playTreeNote for
+the same sound and pitch with an added bell, and playTreeChord for its harmony.
+The flight recording also uses the music bus. Its credit is in
+../../assets/music/SOURCE.txt. The default level is 0.55 and setVolume accepts 0–1.
 
 flight.js compares the intervals between pickups with 0.5 seconds.
 rain-sound.js passes the difference to the upstream judgeFor function.

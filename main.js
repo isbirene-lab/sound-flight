@@ -7,7 +7,7 @@ import { makeTree } from './score-sheet.js';
 import { arrangeTree } from './tree-performance.js';
 import { drawVictory, makeVictoryCard } from './victory.js';
 import { sounds } from './sounds.js';
-import { unlock, stopSounds, playItem, playWireLight, setVolume } from './rain-sound.js';
+import { unlock, stopSounds, playTreeNote, playTreeChord, playWireLight, setVolume } from './rain-sound.js';
 
 const get = id => document.getElementById(id);
 const air = get('air');
@@ -80,7 +80,7 @@ function setupVolume() {
 }
 async function prepare() {
   const ticket = ++boothTicket;
-  unlock(); show('prep');
+  unlock(); flight.prepareMusic(); show('prep');
   try {
     const photo = await takePortrait({host:get('booth-host'),onReady:controller => {booth=controller;}});
     if (ticket !== boothTicket || scene !== 'prep') return;
@@ -251,32 +251,39 @@ async function audition(index) {
   const request = audioRequest;
   await unlock();
   if (scene !== 'result' || request !== audioRequest) return;
-  playItem(record.notes[index].id);
+  playTreeNote(record.notes[index].id);
   tree.drawHighlights([index]);
   glowTimer = setTimeout(() => tree?.drawHighlights([]), 480);
 }
-function playTree() {
+async function playTree() {
   if (replay) { stopPlayback(); return; }
   if (scene !== 'result' || !tree?.scoreRows.length) return;
   stopPlayback();
-  unlock();
-  const {beats, duration} = arrangeTree(record, tree.scoreRows);
+  const {beats, accompaniment, duration} = arrangeTree(record, tree.scoreRows);
   const session = {frame: 0};
   replay = session;
   const listen = get('listen');
   listen.setAttribute('aria-pressed','true');
   listen.querySelector('span').textContent = '연주 멈춤';
   paintTree([], 0, 0, 0);
+  // Allow the audio device to wake before the first attack. A browser that
+  // blocks automatic audio can still show the lights and accept a manual replay.
+  await Promise.race([unlock(), new Promise(resolve => setTimeout(resolve, 600))]);
+  if (replay !== session) return;
   const startAt = performance.now() + 60;
-  let soundCursor = 0, visualCursor = 0, litRows = 0, litWires = 0;
+  let soundCursor = 0, chordCursor = 0, visualCursor = 0, litRows = 0, litWires = 0;
   let ringingNote = null, noteEnds = 0;
   function tick(now) {
     if (replay !== session) return;
     const elapsed = (now - startAt) / 1000;
     while (soundCursor < beats.length && beats[soundCursor].t <= elapsed + .08) {
       const beat = beats[soundCursor++], delay = Math.max(0, beat.t - elapsed);
-      if (beat.noteIndex !== null) playItem(record.notes[beat.noteIndex].id, delay, .85);
+      if (beat.noteIndex !== null) playTreeNote(record.notes[beat.noteIndex].id, delay);
       if (beat.wireIndex !== null) playWireLight(delay, beat.noteIndex === null ? .92 : .68);
+    }
+    while (chordCursor < accompaniment.length && accompaniment[chordCursor].t <= elapsed + .08) {
+      const chord = accompaniment[chordCursor++];
+      playTreeChord(chord.midi, Math.max(0, chord.t - elapsed), chord.duration, chord.gain);
     }
     let changed = false;
     while (visualCursor < beats.length && beats[visualCursor].t <= elapsed) {

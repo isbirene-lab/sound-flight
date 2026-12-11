@@ -55,7 +55,7 @@
   <main>
     <header>
       <h1>소리 조각 미리듣기</h1>
-      <p>오너먼트를 눌러 비행 중에 만날 소리를 들어보세요.</p>
+      <p>오너먼트를 눌러 생활 소리에 포개지는 음을 들어보세요.</p>
       <label class="volume">음량 <input id="volume" type="range" min="0" max="100" value="55" aria-valuetext="55%"></label>
       <p role="status" class="sr-only" id="status"></p>
       <noscript>미리듣기를 사용하려면 자바스크립트를 켜 주세요.</noscript>
@@ -111,11 +111,11 @@
     for (const sound of sounds) {
       const button = document.createElement('button');
       button.type = 'button';
-      button.setAttribute('aria-label', sound.shape + ', ' + sound.name + ' 듣기');
+      button.setAttribute('aria-label', sound.shape + ', ' + sound.name + ', ' + sound.pitch + ' 듣기');
       button.innerHTML = '<canvas width="160" height="160" aria-hidden="true"></canvas>' +
         '<span class="hear" aria-hidden="true">▶</span><span class="shape"></span>' +
         '<strong class="voice"></strong>';
-      button.querySelector('.shape').textContent = sound.shape;
+      button.querySelector('.shape').textContent = sound.shape + ' · ' + sound.pitch;
       button.querySelector('.voice').textContent = sound.name;
       drawToken(button.querySelector('canvas').getContext('2d'), 80, 80, 138, sound.id);
       button.addEventListener('click', () => listen(button, sound));

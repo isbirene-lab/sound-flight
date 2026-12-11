@@ -1,0 +1,13 @@
+Wintery loop
+Music and recording by Emma_MA. Published January 7, 2017 on OpenGameArt.
+The creator released this track under CC0 1.0 Universal.
+
+Creator's release: https://opengameart.org/content/wintery-loop
+CC0 dedication: https://creativecommons.org/publicdomain/zero/1.0/
+Original WAV: https://opengameart.org/sites/default/files/wintery%20loop.wav
+MP3 provided by the creator's OpenGameArt page: https://opengameart.org/sites/default/files/wintery%20loop.mp3
+
+The game distributes the unmodified MP3 as assets/music/wintery-loop.mp3.
+SHA-256: aa38aa2a710239eff816b68979d56958b290e5d76a37606be783b9b149e759c6
+Musical analysis of the original recording: C major; 1,953,922 frames at
+44,100 Hz (44.3066 seconds). The game loops it at the original pitch and speed.
